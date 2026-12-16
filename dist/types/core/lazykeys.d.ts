@@ -14,6 +14,11 @@
  *   3. a LazyKeys surface is up (cmdline, float…)  → that surface's
  *   4. the caret is in a field                     → the field's (insert mode;
  *                                                     Esc per `escapeInFields`)
+ *      …one `lazykeys/vim` edits (`data-lk-vim`)   → its own: the editor took
+ *                                                     what it wanted; in its
+ *                                                     NORMAL mode the rest (the
+ *                                                     leader, a sequence under
+ *                                                     way) goes on to 5
  *   5. already handled, or Cmd/Alt held            → the page's
  *   6. a passthrough key, at the start of a sequence → the browser's
  *   7. otherwise                                   → the dispatcher's

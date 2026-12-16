@@ -31,7 +31,10 @@ export interface PromptOptions {
   /** Completion rows for Tab. */
   complete?(value: string): Completion[];
   onAccept(value: string): void;
+  /** Esc, a click away, Backspace past the prefix — and Enter on an empty line, unless `acceptEmpty`. */
   onCancel?(): void;
+  /** Enter on an empty line calls `onAccept('')` (Vim's `/` then Enter repeats the last search). */
+  acceptEmpty?: boolean;
 }
 
 export interface CmdlineApi {
@@ -236,7 +239,12 @@ function createCmdline(ctx: PluginContext): CmdlineApi {
     if (!was) return;
     const value = input.value;
     close();
-    if (!value.trim()) return;
+    if (!value.trim()) {
+      // Nothing typed: nothing runs (an empty `/` means "the last search" to a prompt that asks for it).
+      if (was.acceptEmpty) was.onAccept('');
+      else was.onCancel?.();
+      return;
+    }
     remember(was.prefix + value);
     was.onAccept(value);
   }

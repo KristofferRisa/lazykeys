@@ -37,7 +37,8 @@
   --lk-blue: #7aa2f7;
   --lk-purple: #bb9af7;
 
-  /* --lk-mode-normal/-insert/-cmdline/-hints and --lk-hint-bg are derived
+  /* --lk-mode-normal/-insert/-cmdline/-hints/-visual/-replace, --lk-vim-cursor
+     (-fg), --lk-vim-visual and --lk-hint-bg are derived
      too, and resolved where they are used. */
   --lk-hint-fg: #1a1b26;
   --lk-search-bg: rgb(224 175 104 / 0.35);
@@ -170,6 +171,9 @@
 .lk-status[data-mode='insert'] { --lk-mode: var(--lk-mode-insert, var(--lk-green)); }
 .lk-status[data-mode='cmdline'] { --lk-mode: var(--lk-mode-cmdline, var(--lk-yellow)); }
 .lk-status[data-mode='hints'] { --lk-mode: var(--lk-mode-hints, var(--lk-orange)); }
+.lk-status[data-mode='visual'],
+.lk-status[data-mode='visual-line'] { --lk-mode: var(--lk-mode-visual, var(--lk-purple)); }
+.lk-status[data-mode='replace'] { --lk-mode: var(--lk-mode-replace, var(--lk-red)); }
 
 .lk-seg {
   display: flex;
@@ -1099,6 +1103,80 @@ html.lk-status-on .lk-sb {
   cursor: default;
 }
 .lk-picker-hint { color: var(--lk-fg-muted); font-size: 0.9em; }
+
+/* =====================================================
+   lazykeys/vim — a text field with Vim in it. The field
+   is the page's; these only colour its cursor and
+   selection by mode (`data-lk-vim-mode`), so a page can
+   restyle them with the same attributes.
+   ===================================================== */
+textarea[data-lk-vim-mode='normal'] {
+  caret-color: var(--lk-mode-normal, var(--lk-accent));
+}
+
+/* The block cursor is the one character normal mode selects. */
+textarea[data-lk-vim-cursor='block'][data-lk-vim-mode='normal']::selection {
+  background: var(--lk-vim-cursor, var(--lk-accent));
+  color: var(--lk-vim-cursor-fg, var(--lk-accent-fg));
+}
+
+/* Where the browser can draw a block caret, the bar cursor is one. */
+textarea[data-lk-vim-cursor='bar'][data-lk-vim-mode='normal'] {
+  caret-shape: block;
+}
+
+textarea[data-lk-vim-mode='insert'] {
+  caret-color: var(--lk-mode-insert, var(--lk-green));
+}
+
+textarea[data-lk-vim-mode='replace'] {
+  caret-color: var(--lk-mode-replace, var(--lk-red));
+  caret-shape: underscore;
+}
+
+textarea[data-lk-vim-mode='visual']::selection,
+textarea[data-lk-vim-mode='visual-line']::selection {
+  background: var(--lk-vim-visual, rgb(187 154 247 / 0.35));
+}
+
+/* The prompt `:`, `/` and `?` use without LazyKeys (with it, they use its command line). */
+.lk-vim-prompt {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: calc(var(--lk-z) + 300);
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.65rem;
+  background: var(--lk-bg);
+  border-top: 1px solid var(--lk-accent);
+  color: var(--lk-fg);
+  font-family: var(--lk-font);
+  font-size: var(--lk-font-size);
+}
+
+.lk-vim-prompt[data-kind='search'] {
+  border-top-color: var(--lk-yellow);
+}
+
+.lk-vim-prompt-prefix {
+  color: var(--lk-accent);
+  font-weight: 700;
+}
+
+.lk-vim-prompt-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--lk-fg-strong);
+  font: inherit;
+  caret-color: var(--lk-mode-insert, var(--lk-green));
+}
 
 /* =====================================================
    Reduced motion

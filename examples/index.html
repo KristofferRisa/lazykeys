@@ -101,6 +101,17 @@
     <p>While the caret is in a field every key belongs to it. <kbd>gi</kbd> jumps in, <kbd>Esc</kbd> leaves.</p>
     <p><input type="text" placeholder="Type here freely: j k : / all stay text"></p>
 
+    <h2>Vim in a text field</h2>
+    <p>This one loads <code>dist/vim.iife.js</code> too: it opens in NORMAL mode, and the status line follows it
+      (VISUAL, V-LINE, REPLACE). <kbd>i</kbd> types, <kbd>Esc</kbd> or <kbd>jk</kbd> leaves; try <kbd>ciw</kbd>,
+      <kbd>dap</kbd>, <kbd>.</kbd>, <kbd>u</kbd>, <kbd>/</kbd>, <code>:%s/old/new/g</code>, and <code>:w</code>.
+      <kbd>Space</kbd> is still the leader.</p>
+    <p><textarea id="vim-demo" rows="8" cols="72">- [ ] Write the old draft
+- [x] Read the old notes
+
+A paragraph with "quoted words" and (parentheses) to try ci" and da( on.
+Another line of old text.</textarea></p>
+
     <h2>Settings</h2>
     <p>Everything is one schema, stored under <code>localStorage["lazykeys-demo:settings"]</code>. Reload the page:
       what you changed stays changed.</p>
@@ -109,6 +120,7 @@
   </main>
 
   <script src="../dist/lazykeys.iife.js"></script>
+  <script src="../dist/vim.iife.js"></script>
   <script>
     const pages = [
       '/', '/blog/', '/blog/hello-world/', '/blog/modal-editing/', '/blog/which-key-for-the-web/',
@@ -183,6 +195,11 @@
     // Only the page knows the minute changed: ask the status line to redraw.
     setInterval(() => lk.redraw(), 15000);
     window.lk = lk;
+    window.vim = LazyKeysVim.attachVim(document.getElementById('vim-demo'), {
+      lk,
+      escapeMap: 'jk',
+      onEx: (cmd) => (cmd === 'w' || cmd === 'write' ? (lk.notify('saved (not really)'), true) : false),
+    });
   </script>
 </body>
 </html>

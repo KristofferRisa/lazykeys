@@ -1,4 +1,4 @@
-/*! lazykeys v0.2.0 | MIT | https://github.com/KristofferRisa/lazykeys */
+/*! lazykeys v0.3.0 | MIT | https://github.com/KristofferRisa/lazykeys */
 
 // src/core/keys.ts
 var LEADER = "<leader>";
@@ -100,6 +100,13 @@ function isEditable(el) {
     return !NOT_TEXT.has(type);
   }
   return !!node.isContentEditable;
+}
+var VIM_ATTR = "data-lk-vim";
+var VIM_MODE_ATTR = "data-lk-vim-mode";
+function vimFieldMode(el) {
+  const node = el;
+  if (!node || typeof node.getAttribute !== "function" || !node.hasAttribute(VIM_ATTR)) return null;
+  return node.getAttribute(VIM_MODE_ATTR) ?? "normal";
 }
 
 // src/core/dispatcher.ts
@@ -328,6 +335,34 @@ var ExRegistry = class {
   }
 };
 
+// src/core/i18n-vim.ts
+var vimMessages = {
+  "vim.notFound": "E486: Pattern not found: {pattern}",
+  "vim.searchCount": "{pattern}  [{index}/{total}]",
+  "vim.wrapBottom": "search hit BOTTOM, continuing at TOP",
+  "vim.wrapTop": "search hit TOP, continuing at BOTTOM",
+  "vim.noPrevSearch": "E35: No previous regular expression",
+  "vim.noPrevSub": "E35: No previous substitute",
+  "vim.badPattern": "E486: Invalid pattern: {pattern}",
+  "vim.invalidRange": "E16: Invalid range",
+  "vim.markUnset": "E20: Mark not set: {mark}",
+  "vim.noIdentifier": "E348: No string under cursor",
+  "vim.emptyRegister": "E353: Nothing in register {reg}",
+  "vim.oldest": "Already at oldest change",
+  "vim.newest": "Already at newest change",
+  "vim.linesYanked": "{n} lines yanked",
+  "vim.fewerLines": "{n} fewer lines",
+  "vim.substituted": "{count} substitutions on {lines} lines",
+  "vim.recording": "recording @{reg}",
+  "vim.recorded": "",
+  "vim.notCommand": "E492: Not an editor command: {name}",
+  "vim.clipboardFailed": "could not reach the clipboard",
+  "vim.prompt.command": "Command",
+  "vim.prompt.search": "Search forward",
+  "vim.prompt.searchBack": "Search backward",
+  "vim.prompt.label": "Vim command line"
+};
+
 // src/core/i18n.ts
 var defaultMessages = {
   // ---- modes, as the status line prints them
@@ -335,6 +370,11 @@ var defaultMessages = {
   "mode.insert": "INSERT",
   "mode.cmdline": "COMMAND",
   "mode.hints": "HINTS",
+  // A text field's own Vim modes (lazykeys/vim).
+  "mode.visual": "VISUAL",
+  "mode.visual-line": "V-LINE",
+  "mode.replace": "REPLACE",
+  ...vimMessages,
   // ---- :help sections
   "section.motion": "Motion",
   "section.links": "Links",
@@ -1894,7 +1934,11 @@ function createCmdline(ctx) {
     if (!was) return;
     const value = input.value;
     close();
-    if (!value.trim()) return;
+    if (!value.trim()) {
+      if (was.acceptEmpty) was.onAccept("");
+      else was.onCancel?.();
+      return;
+    }
     remember(was.prefix + value);
     was.onAccept(value);
   }
@@ -2043,7 +2087,7 @@ var cmdline = definePlugin({
 });
 
 // src/version.ts
-var VERSION = "0.2.0";
+var VERSION = "0.3.0";
 
 // src/plugins/core.ts
 function storageWorks(kind) {
@@ -3846,7 +3890,7 @@ var sidebar = definePlugin({
 });
 
 // src/plugins/statusline.ts
-var KNOWN_MODES = /* @__PURE__ */ new Set(["normal", "insert", "cmdline", "hints"]);
+var KNOWN_MODES = /* @__PURE__ */ new Set(["normal", "insert", "cmdline", "hints", "visual", "visual-line", "replace"]);
 function modeLabel(ctx, mode) {
   return KNOWN_MODES.has(mode) ? ctx.t(`mode.${mode}`) : String(mode).toUpperCase();
 }
@@ -4442,7 +4486,10 @@ function createLazyKeys(options = {}) {
       return;
     }
     const origin = originOf(e);
-    if (isEditable(origin)) {
+    const vim = vimFieldMode(origin);
+    if (vim !== null) {
+      if (vim !== "normal") return;
+    } else if (isEditable(origin)) {
       if (e.key === "Escape" && opts.escapeInFields === "blur") {
         origin.blur?.();
         setMode("normal");
@@ -4450,8 +4497,7 @@ function createLazyKeys(options = {}) {
       }
       setMode("insert");
       return;
-    }
-    if (mode === "insert") setMode("normal");
+    } else if (mode === "insert") setMode("normal");
     if (e.defaultPrevented || e.metaKey || e.altKey) return;
     const token = keyName(e);
     if (!token) return;
@@ -4475,13 +4521,14 @@ function createLazyKeys(options = {}) {
     if (opts.escapeInFields !== "page" || e.key !== "Escape" || e.defaultPrevented) return;
     if (!enabled || destroyed || e.isComposing || layers.length || yielding()) return;
     const origin = originOf(e);
-    if (!isEditable(origin)) return;
+    if (!isEditable(origin) || vimFieldMode(origin) !== null) return;
     if (origin.closest?.("[data-lazykeys]")) return;
     origin.blur?.();
     setMode("normal");
   }
   function onFocusIn(e) {
     if (!enabled || layers.length) return;
+    if (vimFieldMode(e.target) !== null) return;
     if (isEditable(e.target)) setMode("insert");
   }
   function onFocusOut() {
@@ -4493,7 +4540,7 @@ function createLazyKeys(options = {}) {
   function activate() {
     if (enabled || destroyed) return;
     enabled = true;
-    mode = isEditable(document.activeElement) ? "insert" : "normal";
+    mode = vimFieldMode(document.activeElement) ?? (isEditable(document.activeElement) ? "insert" : "normal");
     document.documentElement.classList.add("lk-on");
     emit("enable", void 0);
     emit("render", void 0);
@@ -4789,6 +4836,8 @@ export {
   LEADER,
   Settings,
   VERSION,
+  VIM_ATTR,
+  VIM_MODE_ATTR,
   applySet,
   buildTree,
   builtins,
@@ -4820,5 +4869,7 @@ export {
   settingHelp,
   settingLabel,
   createLazyKeys as setup,
-  tokenDisplay
+  tokenDisplay,
+  vimFieldMode,
+  vimMessages
 };

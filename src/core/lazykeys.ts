@@ -14,6 +14,11 @@
  *   3. a LazyKeys surface is up (cmdline, float…)  → that surface's
  *   4. the caret is in a field                     → the field's (insert mode;
  *                                                     Esc per `escapeInFields`)
+ *      …one `lazykeys/vim` edits (`data-lk-vim`)   → its own: the editor took
+ *                                                     what it wanted; in its
+ *                                                     NORMAL mode the rest (the
+ *                                                     leader, a sequence under
+ *                                                     way) goes on to 5
  *   5. already handled, or Cmd/Alt held            → the page's
  *   6. a passthrough key, at the start of a sequence → the browser's
  *   7. otherwise                                   → the dispatcher's
@@ -24,7 +29,7 @@ import { ExRegistry, parseLine } from './ex';
 import { createTranslator } from './i18n';
 import { Keymap } from './keymap';
 import type { KeyMapping, KeySpec } from './keymap';
-import { LEADER, isEditable, keyName, normalizeToken, parseSeq, tokenDisplay } from './keys';
+import { LEADER, isEditable, keyName, normalizeToken, parseSeq, tokenDisplay, vimFieldMode } from './keys';
 import { Settings, localStorageAdapter } from './settings';
 import { createUi } from './ui';
 import { builtinPlugins } from '../plugins';
@@ -425,7 +430,13 @@ export function createLazyKeys(options: LazyKeysOptions = {}): LazyKeys {
     }
 
     const origin = originOf(e);
-    if (isEditable(origin)) {
+    const vim = vimFieldMode(origin);
+    if (vim !== null) {
+      // The field's Vim editor heard this first (it listens on window). It
+      // stopped what it took; in NORMAL what it let through is ours, as on the
+      // page. Its mode is its own to report.
+      if (vim !== 'normal') return;
+    } else if (isEditable(origin)) {
       // Esc in a field: 'blur' leaves it now, before the page hears the key.
       // 'page' lets the page's own handlers go first (onEscapeAfter), and
       // 'keep' leaves Esc in fields alone.
@@ -436,8 +447,7 @@ export function createLazyKeys(options: LazyKeysOptions = {}): LazyKeys {
       }
       setMode('insert');
       return;
-    }
-    if (mode === 'insert') setMode('normal');
+    } else if (mode === 'insert') setMode('normal');
 
     if (e.defaultPrevented || e.metaKey || e.altKey) return;
     const token = keyName(e);
@@ -474,7 +484,7 @@ export function createLazyKeys(options: LazyKeysOptions = {}): LazyKeys {
     if (opts.escapeInFields !== 'page' || e.key !== 'Escape' || e.defaultPrevented) return;
     if (!enabled || destroyed || e.isComposing || layers.length || yielding()) return;
     const origin = originOf(e);
-    if (!isEditable(origin)) return;
+    if (!isEditable(origin) || vimFieldMode(origin) !== null) return;
     if ((origin as Element).closest?.('[data-lazykeys]')) return;
     (origin as HTMLElement).blur?.();
     setMode('normal');
@@ -482,6 +492,7 @@ export function createLazyKeys(options: LazyKeysOptions = {}): LazyKeys {
 
   function onFocusIn(e: FocusEvent): void {
     if (!enabled || layers.length) return;
+    if (vimFieldMode(e.target) !== null) return;
     if (isEditable(e.target)) setMode('insert');
   }
 
@@ -498,7 +509,7 @@ export function createLazyKeys(options: LazyKeysOptions = {}): LazyKeys {
   function activate(): void {
     if (enabled || destroyed) return;
     enabled = true;
-    mode = isEditable(document.activeElement) ? 'insert' : 'normal';
+    mode = vimFieldMode(document.activeElement) ?? (isEditable(document.activeElement) ? 'insert' : 'normal');
     document.documentElement.classList.add('lk-on');
     emit('enable', undefined);
     emit('render', undefined);

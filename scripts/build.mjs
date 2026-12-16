@@ -49,13 +49,30 @@ await build({
   minify: true,
 });
 
+// lazykeys/vim: its own entry, so the page layer does not carry the editor.
+await build({
+  ...shared,
+  entryPoints: [at('src/vim/index.ts')],
+  outfile: at('dist/vim.js'),
+  format: 'esm',
+});
+
+await build({
+  ...shared,
+  entryPoints: [at('src/vim/index.ts')],
+  outfile: at('dist/vim.iife.js'),
+  format: 'iife',
+  globalName: 'LazyKeysVim',
+  minify: true,
+});
+
 copyFileSync(at('src/lazykeys.css'), at('dist/lazykeys.css'));
 
 execFileSync(process.execPath, [at('node_modules/typescript/bin/tsc'), '-p', at('tsconfig.build.json')], {
   stdio: 'inherit',
 });
 
-for (const file of ['lazykeys.js', 'lazykeys.iife.js', 'lazykeys.css']) {
+for (const file of ['lazykeys.js', 'lazykeys.iife.js', 'lazykeys.css', 'vim.js', 'vim.iife.js']) {
   const size = readFileSync(at(`dist/${file}`)).length;
   console.log(`dist/${file}`.padEnd(24), `${(size / 1024).toFixed(1)} KB`);
 }

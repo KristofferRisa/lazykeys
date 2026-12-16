@@ -3,12 +3,22 @@
  * another language overrides it with `messages: { ... }`. Placeholders are
  * `{name}`. Unknown keys fall back to English, then to the key itself.
  */
+import { vimMessages } from './i18n-vim';
+
+export { vimMessages };
+
 export const defaultMessages = {
   // ---- modes, as the status line prints them
   'mode.normal': 'NORMAL',
   'mode.insert': 'INSERT',
   'mode.cmdline': 'COMMAND',
   'mode.hints': 'HINTS',
+  // A text field's own Vim modes (lazykeys/vim).
+  'mode.visual': 'VISUAL',
+  'mode.visual-line': 'V-LINE',
+  'mode.replace': 'REPLACE',
+
+  ...vimMessages,
 
   // ---- :help sections
   'section.motion': 'Motion',
