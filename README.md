@@ -56,7 +56,7 @@ It started life as the vim mode on [kristoffer.dev](https://kristoffer.dev) and 
 lazykeys is not on npm; install it from GitHub. `dist/` is committed, so no build step runs on install.
 
 ```sh
-pnpm add github:KristofferRisa/lazykeys#v0.2.0
+pnpm add github:KristofferRisa/lazykeys#v0.3.0
 ```
 
 ```ts
@@ -73,8 +73,8 @@ That is the whole setup. Press <kbd>Space</kbd> and wait.
 Copy `dist/lazykeys.iife.js` and `dist/lazykeys.css` into your site (or load them from jsDelivr), and call `LazyKeys.setup()`:
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/KristofferRisa/lazykeys@v0.2.0/dist/lazykeys.css">
-<script src="https://cdn.jsdelivr.net/gh/KristofferRisa/lazykeys@v0.2.0/dist/lazykeys.iife.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/KristofferRisa/lazykeys@v0.3.0/dist/lazykeys.css">
+<script src="https://cdn.jsdelivr.net/gh/KristofferRisa/lazykeys@v0.3.0/dist/lazykeys.iife.js"></script>
 <script>
   const lk = LazyKeys.setup({ enabled: true });
 </script>
@@ -91,9 +91,11 @@ The IIFE is minified, self-contained and exposes everything the ESM build export
 | `dist/lazykeys.js` | ESM, unminified (your bundler minifies) |
 | `dist/lazykeys.iife.js` | `<script>` build, minified, global `LazyKeys` |
 | `dist/lazykeys.css` | the stylesheet — all `--lk-*` tokens |
-| `dist/types/index.d.ts` | type declarations |
+| `dist/vim.js` | `lazykeys/vim`: Vim in text fields, ESM ([below](#vim-in-text-fields-lazykeysvim)) |
+| `dist/vim.iife.js` | the same, `<script>` build, global `LazyKeysVim` |
+| `dist/types/index.d.ts` | type declarations (`dist/types/vim/index.d.ts` for `lazykeys/vim`) |
 
-Package exports: `lazykeys`, `lazykeys/iife`, `lazykeys/lazykeys.css` (alias `lazykeys/css`).
+Package exports: `lazykeys`, `lazykeys/iife`, `lazykeys/vim`, `lazykeys/vim/iife`, `lazykeys/lazykeys.css` (alias `lazykeys/css`).
 
 ---
 
@@ -268,6 +270,119 @@ createLazyKeys({
   mount: () => document.body,     // where LazyKeys' root element goes
 });
 ```
+
+---
+
+## Vim in text fields (`lazykeys/vim`)
+
+LazyKeys itself stands down in text fields: the caret is in a field, so that is insert mode. `lazykeys/vim` goes the other way for a `<textarea>` you choose — real Vim editing in it, with normal, insert, visual, visual-line and replace mode, counts, operators, text objects, registers, `.`, macros, search and `:s`. It is a separate entry, so the page layer's bundle does not grow; it works with or without a LazyKeys instance.
+
+```ts
+import { createLazyKeys } from 'lazykeys';
+import { attachVim } from 'lazykeys/vim';
+import 'lazykeys/css'; // the cursor colours and the prompt bar live here too
+
+const lk = createLazyKeys();
+const vim = attachVim(document.querySelector('textarea')!, {
+  lk,                                       // optional: status line, `:` line, leader
+  onEx: (cmd) => (cmd === 'w' ? (save(), true) : false),
+  escapeMap: 'jk',                          // optional
+});
+
+vim.mode();            // 'normal' | 'insert' | 'visual' | 'visual-line' | 'replace'
+vim.setMode('insert');
+vim.enabled = false;   // a plain textarea again (vim.enable() / vim.disable())
+vim.detach();
+```
+
+Without a bundler: `dist/vim.iife.js` puts the same exports on `window.LazyKeysVim` (`LazyKeysVim.attachVim(el, { lk })`), next to `lazykeys.iife.js`.
+
+### Options
+
+| Option | Default | What |
+| --- | --- | --- |
+| `startIn` | `'normal'` | The mode a field starts in. |
+| `lk` | `null` | A running LazyKeys (see below). |
+| `onModeChange(mode)` | — | Called on every mode change. The field also carries `data-lk-vim-mode`. |
+| `onEx(cmd, argv, line)` | — | An ex command the editor does not run itself (`:w`, `:q`, `:wq`, `:e x`). Return `true` when handled; otherwise it goes to LazyKeys' commands (with `lk`), or is reported as `E492`. |
+| `undo()`, `redo()` | — | The host's undo stack. Given, `u` and Ctrl-R call them; otherwise the editor keeps its own history, one step per Vim command (the browser's ⌘Z does not see it). |
+| `beforeChange()` | — | Called once before each Vim change, while the field still holds the old text: take an undo snapshot here. |
+| `clipboard` | `true` | Yanks also go to the system clipboard; `"+` and `"*` read it (`"+p`). |
+| `shouldHandle(e)` | — | Return `false` to leave a key to the host — its autocomplete popup is open, say. |
+| `escapeMap` | `null` | Two keys typed quickly (300 ms) in insert mode that mean Esc, e.g. `'jk'`. The first one is typed and taken back, so typing never lags. |
+| `passthrough` | `[]` | Keys never taken (`['C-s', 'C-k']`). With `lk`, its `passthrough` list is added. |
+| `cursor` | `'block'` | `'block'`: normal mode selects the character under the cursor, the usual textarea trick. `'bar'`: a caret, coloured by mode (and drawn as a block where `caret-shape` works) — use it when the host reacts to selections. |
+| `displayLines` | `true` | `j`/`k` without a count move by display line in wrapped text, as LazyVim maps them; `gj`/`gk` always do. |
+| `markdown` | `true` | `o`/`O` continue lists, task boxes (`- [ ] `), numbered lists and quotes. |
+| `scrolloff` | `4` | Lines kept in view above and below the cursor. |
+| `shiftwidth`, `expandtab` | `2`, `true` | For `>` and `<`. |
+| `ignorecase`, `smartcase` | `true`, `true` | Search case, LazyVim's defaults. `\c`/`\C` in a pattern win. |
+| `messages` | — | Override any `vim.*` string (with `lk`, its `messages` apply as well). |
+| `onMessage(text, level)` | — | Where messages (`E486: Pattern not found`, `search hit BOTTOM…`) go; with `lk` they also go to its status line. |
+| `mount()` | `document.body` | Where the prompt bar goes without `lk`. |
+
+### Keys
+
+| Keys | |
+| --- | --- |
+| `i` `a` `I` `A` `o` `O` `gi` `gI` | insert; <kbd>Esc</kbd> or <kbd>Ctrl-[</kbd> back to normal (the cursor steps left, like Vim's); `escapeMap` too. In insert mode the browser types — IME, autocorrect and your own autocomplete keep working — and <kbd>Ctrl-W</kbd> deletes a word back. |
+| `R`, `r{c}` | replace mode (Backspace restores), replace characters |
+| `v` `V` `gv`, `o` in visual | visual, visual-line, reselect, swap ends |
+| `h` `j` `k` `l` `w` `b` `e` `W` `B` `E` `ge` `gE` `0` `^` `$` `g_` `\|` `gg` `G` `{count}G` `f` `F` `t` `T` `;` `,` `%` `{` `}` `H` `M` `L` `+` `-` `_` `gj` `gk` | motions, all with counts (`j`/`k` keep their column) |
+| `d` `c` `y` `>` `<` `gu` `gU` `g~` | operators, with any motion or text object; doubled (`dd`, `cc`, `yy`, `>>`, `guu`) for lines |
+| `x` `X` `s` `S` `D` `C` `Y` `J` `gJ` `~` `p` `P` `gp` `gP` | the usual shorthands (`Y` is `y$`, as in Neovim) |
+| `iw` `aw` `iW` `aW` `i"` `a"` `i'` `a'` `` i` `` `` a` `` `i(` `a(` `ib` `i[` `a[` `i{` `a{` `iB` `i<` `a<` `ip` `ap` | text objects |
+| `il` `al` `i*` `a*` `i_` `a_` `i~` `a~` | Markdown: the line without its list/quote marker, and emphasis (`**bold**` and `~~struck~~` included) |
+| `"x` | registers: `a`–`z` (`A`–`Z` append), `0`, `1`–`9`, `-`, `_`, `+`/`*` (clipboard), `.` `:` `/` |
+| `.` | repeat the last change — with what was typed into it, and a new count if given |
+| `u` `Ctrl-R` | undo, redo: one Vim command is one step |
+| `q{a-z}` … `q`, `@{a-z}`, `@@`, `@:` | macros |
+| `m{a-z}` `'{a-z}` `` `{a-z} `` `''` | marks (they follow edits), and back from a jump |
+| `/` `?` `n` `N` `*` `#` `g*` `g#` | search the field, with wrap-around and `[n/total]` |
+| `Ctrl-D` `Ctrl-U` `Ctrl-F` `Ctrl-B` `Ctrl-E` `Ctrl-Y` `zz` `zt` `zb` | scroll |
+| `:` | `:s/a/b/[g]`, `:%s`, `:'<,'>s`, ranges (`.`, `$`, `n,m`, `'x`, `+n`), `:{n}`, `:&`, `:&&`, `&`, `:noh`; anything else is `onEx`'s, then LazyKeys'. `ZZ` is `:x`, `ZQ` is `:q!` |
+
+Patterns are Vim's (magic): `\(…\)`, `\|`, `\+`, `\=`, `\{n,m}`, `\<word\>`, `\v` very magic, `\V` literal. Replacements take `&`, `\1`–`\9`, `\r`/`\n`, `\u` `\U` `\l` `\L` `\e`.
+
+Left out on purpose: blockwise visual (`Ctrl-V`), `Ctrl-A`/`Ctrl-X` (copy and cut on other systems), the jump list (`Ctrl-O`/`Ctrl-I`), sentence motions and objects (`(`, `)`, `is`, `as`), tag objects (`it`, `at`), `gq`, `=`, insert-mode `Ctrl-R`/`Ctrl-O`, search offsets, and `:g`/`:sort` (they go to `onEx`).
+
+### What the editor never takes
+
+- **⌘ chords**: ⌘S, ⌘K, ⌘C/⌘V/⌘Z keep working in every mode. ⌘V in normal mode pastes, and the cursor follows.
+- **Keys while an IME composes**. A dead key (`^`, `~`, `` ` `` on Nordic layouts) that composes into the field in normal mode is taken back out and used as the key it made. Option/AltGr characters (`{`, `[`, `$`, `@`, `|`) count as the character.
+- **Your `passthrough` keys**, and whatever `shouldHandle` turns down.
+- **Esc in normal mode with nothing pending** goes on to the page (close your focus mode, your panel).
+
+### Keeping the host informed
+
+Every change is written with `setRangeText` and announced with one bubbling `input` event with a real `inputType` (`deleteContentForward`, `insertFromPaste`, `historyUndo`, …), so autosave, dirty flags and word counts hear it the way they hear typing. `isVimInput(event)` tells such an event from typing. A host with its own undo stack makes each Vim command one step like this:
+
+```ts
+attachVim(ta, {
+  undo: () => editor.undo(),
+  redo: () => editor.redo(),
+  beforeChange: () => stack.record(snapshot(ta), true),   // force a boundary
+});
+ta.addEventListener('input', (e) => stack.record(snapshot(ta), isVimInput(e)));
+```
+
+### With LazyKeys (`lk`)
+
+- The field is marked `data-lk-vim` (and `data-lk-vim-mode`). LazyKeys does not call it insert mode, does not blur it on Esc, and leaves its keys alone: the editor hears them first (on `window`, capture phase) and stops the ones it takes.
+- The status line's mode block shows `NORMAL`, `INSERT`, `VISUAL`, `V-LINE` and `REPLACE` while the field has focus (messages `mode.visual`, `mode.visual-line`, `mode.replace`; colours `--lk-mode-visual`, `--lk-mode-replace`), with pending keys and `recording @q` beside it.
+- **The leader works in NORMAL**: <kbd>Space</kbd> with nothing pending opens which-key, and every key of that sequence is LazyKeys'. A `,` leader stays Vim's `,`.
+- `:`, `/` and `?` open LazyKeys' command line (history, Tab completion of LazyKeys' commands). An ex line the editor and `onEx` do not take runs as a LazyKeys command — so a `write` command you gave LazyKeys is `:w` in the field too. Note that LazyKeys' own `:q` turns LazyKeys off; take `q` in `onEx` if your editor means something else by it.
+- LazyKeys' `passthrough` keys are passed in the field too.
+
+A field LazyKeys should treat this way without `lazykeys/vim` can carry the attributes itself; `vimFieldMode(el)` reads them.
+
+### Touch screens
+
+`attachVim` assumes a keyboard. On a touch-only screen, attach it when the first hardware key arrives (as LazyKeys' own loader can), or pass `startIn: 'insert'`. Text a phone keyboard sends in normal mode is read as keys, so nothing is typed by accident.
+
+### Styling
+
+The field gets `data-lk-vim-mode` and `data-lk-vim-cursor`; `lazykeys.css` colours the caret by mode and the block cursor with `--lk-vim-cursor` / `--lk-vim-cursor-fg` (default the accent), the visual selection with `--lk-vim-visual`. Without `lk` the prompt is `.lk-vim-prompt`, themed with the same `--lk-*` tokens.
 
 ---
 
