@@ -29,7 +29,10 @@ export interface PromptOptions {
     /** Completion rows for Tab. */
     complete?(value: string): Completion[];
     onAccept(value: string): void;
+    /** Esc, a click away, Backspace past the prefix — and Enter on an empty line, unless `acceptEmpty`. */
     onCancel?(): void;
+    /** Enter on an empty line calls `onAccept('')` (Vim's `/` then Enter repeats the last search). */
+    acceptEmpty?: boolean;
 }
 export interface CmdlineApi {
     /** Open the prompt registered for a prefix (`':'` by default). */

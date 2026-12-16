@@ -3,11 +3,40 @@
  * another language overrides it with `messages: { ... }`. Placeholders are
  * `{name}`. Unknown keys fall back to English, then to the key itself.
  */
+import { vimMessages } from './i18n-vim';
+export { vimMessages };
 export declare const defaultMessages: {
+    'vim.notFound': string;
+    'vim.searchCount': string;
+    'vim.wrapBottom': string;
+    'vim.wrapTop': string;
+    'vim.noPrevSearch': string;
+    'vim.noPrevSub': string;
+    'vim.badPattern': string;
+    'vim.invalidRange': string;
+    'vim.markUnset': string;
+    'vim.noIdentifier': string;
+    'vim.emptyRegister': string;
+    'vim.oldest': string;
+    'vim.newest': string;
+    'vim.linesYanked': string;
+    'vim.fewerLines': string;
+    'vim.substituted': string;
+    'vim.recording': string;
+    'vim.recorded': string;
+    'vim.notCommand': string;
+    'vim.clipboardFailed': string;
+    'vim.prompt.command': string;
+    'vim.prompt.search': string;
+    'vim.prompt.searchBack': string;
+    'vim.prompt.label': string;
     'mode.normal': string;
     'mode.insert': string;
     'mode.cmdline': string;
     'mode.hints': string;
+    'mode.visual': string;
+    'mode.visual-line': string;
+    'mode.replace': string;
     'section.motion': string;
     'section.links': string;
     'section.go': string;

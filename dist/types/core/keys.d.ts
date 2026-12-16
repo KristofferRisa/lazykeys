@@ -34,3 +34,12 @@ export declare function displaySeq(seq: string | string[]): string;
 export declare function keyName(e: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey'>): string | null;
 /** True while the caret is somewhere keys are text: that is insert mode. */
 export declare function isEditable(el: EventTarget | null | undefined): boolean;
+/**
+ * The attribute `lazykeys/vim` puts on a text field it edits, and the one
+ * that carries the field's Vim mode. A field with them owns its keys: the
+ * page layer does not call it insert mode or blur it on Esc.
+ */
+export declare const VIM_ATTR = "data-lk-vim";
+export declare const VIM_MODE_ATTR = "data-lk-vim-mode";
+/** The Vim mode of a field `lazykeys/vim` edits, or null for any other element. */
+export declare function vimFieldMode(el: EventTarget | null | undefined): string | null;

@@ -2,6 +2,24 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [semantic versioning](https://semver.org/).
 
+## [0.3.0] — 2026-12-16
+
+Vim in text fields: `lazykeys/vim`.
+
+### Added
+
+- **`lazykeys/vim`**, a new entry (`dist/vim.js`, and `dist/vim.iife.js` with the global `LazyKeysVim`). `attachVim(textarea, options)` gives a `<textarea>` Vim editing: normal, insert, visual, visual-line and replace mode and `r`. It has counts, motions, the operators `d c y > < gu gU g~`, text objects (including Markdown `il`, `i*`, `i_`, `i~`), registers (`a`–`z`, `A`–`Z`, `0`–`9`, `-`, `_`, `+`/`*` clipboard), `.`, macros, marks, `/ ? n N * #` with wrap-around, scrolling (`Ctrl-D`/`Ctrl-U`, `zz`/`zt`/`zb`), and ex commands `:s`, `:%s`, ranges, `:{n}` and `:noh`. Every other ex command goes to `onEx(cmd, argv, line)`, then to LazyKeys' commands. Each Vim command is one undo step, in the editor's own history or through the host's `undo`/`redo`/`beforeChange` hooks. The handle has `mode()`, `setMode()`, `enabled`, `enable()`, `disable()` and `detach()`.
+- Every edit is written with `setRangeText` and announced with one bubbling `input` event that carries an `inputType`. `isVimInput(e)` tells these events apart from typing.
+- The editor never takes ⌘ chords or keys that arrive during IME composition. It does not take the host's `passthrough` keys, or keys that `shouldHandle` declines. Option/AltGr characters and dead keys work in normal mode.
+- **LazyKeys integration.** LazyKeys treats a field marked `data-lk-vim` by its `data-lk-vim-mode`. In NORMAL it does not stand down: Esc does not blur, and the leader opens which-key. The status line shows `VISUAL`, `V-LINE` and `REPLACE` (messages `mode.visual`, `mode.visual-line` and `mode.replace`; colours `--lk-mode-visual` and `--lk-mode-replace`). `:`, `/` and `?` use LazyKeys' command line.
+- New exports: `VIM_ATTR`, `VIM_MODE_ATTR`, `vimFieldMode()` and `vimMessages` (the `vim.*` strings).
+- Cmdline `prompt({ acceptEmpty })`.
+- The textarea demo in `examples/index.html`.
+
+### Changed
+
+- An empty prompt from `ui.cmdline.prompt()` now calls `onCancel` on Enter. It used to close without calling anything.
+
 ## [0.2.0] — 2026-09-30
 
 Fuzzy filtering for pickers, the way LazyVim's picker works.
@@ -64,6 +82,7 @@ The first release: kristoffer.dev's vim mode, extracted and generalised into a f
 - Theming entirely through `--lk-*` custom properties with tokyonight-ish defaults; reduced-motion aware; dialog, combobox, tree and live-region semantics.
 - Builds: ESM, minified IIFE (`window.LazyKeys`), CSS and type declarations, committed in `dist/`.
 
+[0.3.0]: https://github.com/KristofferRisa/lazykeys/releases/tag/v0.3.0
 [0.2.0]: https://github.com/KristofferRisa/lazykeys/releases/tag/v0.2.0
 [0.1.1]: https://github.com/KristofferRisa/lazykeys/releases/tag/v0.1.1
 [0.1.0]: https://github.com/KristofferRisa/lazykeys/releases/tag/v0.1.0

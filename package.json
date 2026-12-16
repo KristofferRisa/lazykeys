@@ -1,6 +1,6 @@
 {
   "name": "lazykeys",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A LazyVim-shaped modal keyboard layer for any website: leader key with which-key, floating command line, link hints, / search and a neo-tree sidebar.",
   "license": "MIT",
   "author": "Kristoffer Risa (https://kristoffer.dev)",
@@ -12,6 +12,8 @@
   "bugs": "https://github.com/KristofferRisa/lazykeys/issues",
   "keywords": [
     "vim",
+    "vim-mode",
+    "textarea",
     "lazyvim",
     "keyboard",
     "keybindings",
@@ -23,7 +25,8 @@
   "type": "module",
   "sideEffects": [
     "*.css",
-    "./dist/lazykeys.iife.js"
+    "./dist/lazykeys.iife.js",
+    "./dist/vim.iife.js"
   ],
   "main": "./dist/lazykeys.js",
   "module": "./dist/lazykeys.js",
@@ -37,6 +40,12 @@
       "default": "./dist/lazykeys.js"
     },
     "./iife": "./dist/lazykeys.iife.js",
+    "./vim": {
+      "types": "./dist/types/vim/index.d.ts",
+      "import": "./dist/vim.js",
+      "default": "./dist/vim.js"
+    },
+    "./vim/iife": "./dist/vim.iife.js",
     "./lazykeys.css": "./dist/lazykeys.css",
     "./css": "./dist/lazykeys.css",
     "./package.json": "./package.json"
