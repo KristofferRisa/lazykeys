@@ -142,3 +142,18 @@ export function isEditable(el: EventTarget | null | undefined): boolean {
   }
   return !!node.isContentEditable;
 }
+
+/**
+ * The attribute `lazykeys/vim` puts on a text field it edits, and the one
+ * that carries the field's Vim mode. A field with them owns its keys: the
+ * page layer does not call it insert mode or blur it on Esc.
+ */
+export const VIM_ATTR = 'data-lk-vim';
+export const VIM_MODE_ATTR = 'data-lk-vim-mode';
+
+/** The Vim mode of a field `lazykeys/vim` edits, or null for any other element. */
+export function vimFieldMode(el: EventTarget | null | undefined): string | null {
+  const node = el as Element | null | undefined;
+  if (!node || typeof node.getAttribute !== 'function' || !node.hasAttribute(VIM_ATTR)) return null;
+  return node.getAttribute(VIM_MODE_ATTR) ?? 'normal';
+}

@@ -22,6 +22,6 @@ describe('lazykeys.css tokens', () => {
   it('reads every derived token with its fallback where it is used', () => {
     const uses = [...css.matchAll(/var\((--lk-(?:focus|mode-[a-z]+|hint-bg))(,[^;]*)?\)/g)];
     expect(uses.length).toBeGreaterThan(5);
-    for (const [whole, , fallback] of uses) expect(fallback, whole).toMatch(/var\(--lk-(accent|green|yellow|orange)\)/);
+    for (const [whole, , fallback] of uses) expect(fallback, whole).toMatch(/var\(--lk-(accent|green|yellow|orange|purple|red)\)/);
   });
 });

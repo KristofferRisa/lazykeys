@@ -13,7 +13,7 @@ import type { InternalLazyKeys } from '../core/lazykeys';
 import type { Mode, PluginContext, StatusContext, StatusSegment } from '../types';
 import { definePlugin, toggleSetting } from './util';
 
-const KNOWN_MODES = new Set(['normal', 'insert', 'cmdline', 'hints']);
+const KNOWN_MODES = new Set(['normal', 'insert', 'cmdline', 'hints', 'visual', 'visual-line', 'replace']);
 
 function modeLabel(ctx: PluginContext, mode: Mode): string {
   return KNOWN_MODES.has(mode) ? ctx.t(`mode.${mode}`) : String(mode).toUpperCase();
