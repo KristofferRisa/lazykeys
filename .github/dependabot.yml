@@ -22,7 +22,7 @@ updates:
       minor-and-patch:
         applies-to: version-updates
         update-types: [minor, patch]
-        exclude-patterns: [wrangler, "@cloudflare/*", astro, "@astrojs/*", better-auth, drizzle-orm, drizzle-kit]
+        patterns: ["*"]
     ignore:
       - { dependency-name: wrangler, update-types: [version-update:semver-major] }
       - { dependency-name: "@cloudflare/*", update-types: [version-update:semver-major] }
